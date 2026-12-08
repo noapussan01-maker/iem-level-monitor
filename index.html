@@ -1,0 +1,511 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+ content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111820">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>IEM Level Monitor V2</title>
+
+<style>
+* { box-sizing: border-box; }
+:root {
+  color-scheme: dark;
+  --bg: #111820;
+  --panel: #1c2731;
+  --accent: #7ec9c2;
+  --muted: #9caab8;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: #f4f6f8;
+  font-family: -apple-system, sans-serif;
+}
+main {
+  max-width: 500px;
+  margin: auto;
+  padding: calc(24px + env(safe-area-inset-top))
+    18px calc(24px + env(safe-area-inset-bottom));
+}
+h1 {
+  font-size: 26px;
+  margin: 0 0 5px;
+}
+h2 { font-size: 18px; margin-top: 0; }
+small, p {
+  color: var(--muted);
+  line-height: 1.7;
+}
+section {
+  background: var(--panel);
+  padding: 20px;
+  margin: 18px 0;
+  border-radius: 20px;
+}
+label {
+  display: block;
+  color: #bac7d3;
+  font-size: 14px;
+  margin: 14px 0 8px;
+}
+input, select {
+  width: 100%;
+  font-size: 16px;
+  background: var(--bg);
+  color: white;
+  border: 1px solid #40505e;
+  border-radius: 12px;
+  padding: 12px;
+}
+input[type="range"] {
+  padding: 0;
+  accent-color: var(--accent);
+}
+.meter {
+  text-align: center;
+  padding: 25px 0;
+}
+.value {
+  font-size: 64px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.unit {
+  color: #a8b5bf;
+  font-size: 16px;
+}
+.result {
+  font-size: 30px;
+  color: var(--accent);
+  font-weight: bold;
+  margin-top: 12px;
+}
+.warning {
+  color: #e7c48d;
+  font-size: 13px;
+  line-height: 1.8;
+}
+details {
+  margin-top: 18px;
+  border: 1px solid #40505e;
+  border-radius: 12px;
+  padding: 14px;
+}
+summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.spec {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  font-size: 13px;
+  border-bottom: 1px solid #35434f;
+}
+.spec span:first-child {
+  color: var(--muted);
+}
+.spec span:last-child {
+  text-align: right;
+}
+a { color: var(--accent); }
+[hidden] { display: none !important; }
+</style>
+</head>
+
+<body>
+<main>
+  <h1>IEM Level Monitor</h1>
+  <small>Version 2.0 · Personal Audio Estimator</small>
+
+  <section>
+    <h2>再生環境</h2>
+
+    <label for="dac">DAC / DAP</label>
+    <select id="dac">
+      <option value="onix">ONIX Alpha XI1</option>
+      <option value="dx180">iBasso DX180</option>
+      <option value="other">その他</option>
+    </select>
+
+    <div id="onixSetup">
+      <label for="source">再生機器</label>
+      <select id="source">
+        <option>iPhone</option>
+        <option>Android</option>
+        <option>Windows</option>
+        <option>その他</option>
+      </select>
+
+      <label for="usbCable">USBケーブル</label>
+      <select id="usbCable">
+        <option value="md19s">
+          ddHiFi MD19S (8cm)
+        </option>
+        <option value="stock">純正ケーブル</option>
+        <option value="other">その他</option>
+      </select>
+
+      <details id="cableSpecs">
+        <summary>MD19Sの詳細スペック</summary>
+
+        <div class="spec">
+          <span>長さ</span><span>8cm</span>
+        </div>
+        <div class="spec">
+          <span>データ線</span><span>22.3AWG</span>
+        </div>
+        <div class="spec">
+          <span>データ線素材</span><span>6N OCC</span>
+        </div>
+        <div class="spec">
+          <span>シールド</span>
+          <span>21.5AWG 銀メッキOFC</span>
+        </div>
+        <div class="spec">
+          <span>電源線</span><span>21.3AWG</span>
+        </div>
+        <div class="spec">
+          <span>電源線素材</span>
+          <span>銀メッキ5N長結晶銅</span>
+        </div>
+        <div class="spec">
+          <span>断面積</span><span>0.382mm² × 2</span>
+        </div>
+        <div class="spec">
+          <span>電源線絶縁材</span><span>FEP</span>
+        </div>
+        <div class="spec">
+          <span>外装</span><span>SoftFlex PVC</span>
+        </div>
+        <div class="spec">
+          <span>構造</span><span>3線並列構造</span>
+        </div>
+        <div class="spec">
+          <span>最大充電電力</span><span>100W</span>
+        </div>
+
+        <p>
+          デジタル伝送・給電用ケーブルです。
+          音圧への数値補正は行いません。
+          メーカー表記は非OTGです。
+        </p>
+
+        <a href="https://www.ddhifi.com/en/product/md19s/"
+           target="_blank" rel="noopener">
+          メーカー公式仕様
+        </a>
+      </details>
+    </div>
+
+    <label for="gain">ゲイン</label>
+    <select id="gain">
+      <option value="low">Low Gain</option>
+      <option value="high">High Gain</option>
+    </select>
+
+    <label for="connection">イヤホン接続方式</label>
+    <select id="connection">
+      <option>3.5mm シングルエンド</option>
+      <option>4.4mm バランス</option>
+    </select>
+
+    <label for="dacVolume">DAC音量メモリ</label>
+    <input id="dacVolume" type="number"
+      min="0" max="100" step="1"
+      placeholder="0〜100（記録用）">
+
+    <label for="sourceVolume">再生機器側の音量（%）</label>
+    <input id="sourceVolume" type="number"
+      min="0" max="100" step="1"
+      placeholder="任意入力・記録用">
+
+    <p>
+      音量メモリは記録用です。
+      出力電圧への自動換算は行いません。
+    </p>
+  </section>
+
+  <section>
+    <h2>イヤホン設定</h2>
+
+    <label for="iem">使用イヤホン</label>
+    <select id="iem">
+      <option value="sr6">Sound Rhyme SR6</option>
+      <option value="dn242">DUNU DN-242</option>
+      <option value="custom">その他</option>
+    </select>
+
+    <p id="driverInfo"></p>
+
+    <label for="sensitivity">感度（dB）</label>
+    <input id="sensitivity" type="number"
+      value="106" step="0.1">
+
+    <label for="sensitivityUnit">感度の測定単位</label>
+    <select id="sensitivityUnit">
+      <option value="">単位を確認・選択</option>
+      <option value="mw">dB/mW</option>
+      <option value="v">dB/Vrms</option>
+    </select>
+
+    <label for="resistance">インピーダンス（Ω）</label>
+    <input id="resistance" type="number"
+      value="33" min="0.1" step="0.1">
+
+    <p id="specNote" class="warning"></p>
+  </section>
+
+  <section>
+    <h2>音圧推定</h2>
+
+    <div class="meter">
+      <small>理論上の基準信号音圧</small>
+      <div id="level" class="value">—</div>
+      <div class="unit">dB SPL</div>
+    </div>
+
+    <label for="voltage">
+      実測出力電圧（mVrms）
+    </label>
+
+    <input id="voltage" type="number"
+      min="0.001" step="any"
+      placeholder="測定した電圧を入力">
+
+    <p id="status">電圧が未入力です。</p>
+
+    <div class="warning">
+      この値は実際の耳内音圧や、
+      音楽のA特性平均音圧の測定値ではありません。
+      聴力の安全性を保証するものではありません。
+    </div>
+  </section>
+
+  <section>
+    <h2>目標音圧から逆算</h2>
+
+    <label for="target">目標音圧（基準信号）</label>
+
+    <div class="result">
+      <span id="targetLabel">75</span> dB SPL
+    </div>
+
+    <input id="target" type="range"
+      min="60" max="85" value="75" step="1">
+
+    <p>理論上必要な出力電圧</p>
+
+    <div id="required" class="result">—</div>
+
+    <p class="warning">
+      音量設定の目安となる理論値です。
+      安全な最大電圧を示すものではありません。
+    </p>
+  </section>
+
+  <section>
+    <h2>測定条件について</h2>
+    <p>
+      正確な推定には、イヤホンに相当する負荷を
+      接続した状態での出力電圧の実測が必要です。
+    </p>
+    <p>
+      本アプリはQobuzの音声信号、
+      iPhoneのシステム音量、
+      DACの内部音量を自動取得しません。
+    </p>
+    <p class="warning">
+      測定用信号を再生するときは、
+      イヤホンを耳から外してください。
+      バランス出力の負極同士を短絡しないでください。
+    </p>
+  </section>
+
+  <p class="warning">
+    80dB以下でも安全性は保証されません。
+    聴取時間、装着状態、測定誤差、
+    個人差を考慮してください。
+    本アプリは校正済み測定器ではありません。
+  </p>
+</main>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+const presets = {
+  sr6: {
+    s: 106,
+    r: 33,
+    unit: "",
+    drivers: "1DD + 2BA + 2PD + 1BC",
+    note:
+      "SR6の感度106dBは暫定値です。" +
+      "測定単位を確認して選択してください。" +
+      "骨伝導の寄与も本計算では評価できません。"
+  },
+  dn242: {
+    s: 110,
+    r: 35,
+    unit: "mw",
+    drivers: "2DD + 4BA + 2MP",
+    note:
+      "メーカー公称感度：110dB/mW（1kHz）"
+  }
+};
+
+function clearVoltage() {
+  $("voltage").value = "";
+}
+
+function updateIEM() {
+  const preset = presets[$("iem").value];
+
+  if (preset) {
+    $("sensitivity").value = preset.s;
+    $("resistance").value = preset.r;
+    $("sensitivityUnit").value = preset.unit;
+    $("driverInfo").textContent = preset.drivers;
+    $("specNote").textContent = preset.note;
+  } else {
+    $("sensitivity").value = "";
+    $("resistance").value = "";
+    $("sensitivityUnit").value = "";
+    $("driverInfo").textContent =
+      "カスタムイヤホン";
+    $("specNote").textContent =
+      "感度・測定単位・抵抗値を入力してください。";
+  }
+
+  clearVoltage();
+  calculate();
+}
+
+function updateDAC() {
+  const onix = $("dac").value === "onix";
+
+  $("onixSetup").hidden = !onix;
+
+  clearVoltage();
+  calculate();
+}
+
+function updateCable() {
+  $("cableSpecs").hidden =
+    $("usbCable").value !== "md19s";
+
+  clearVoltage();
+  calculate();
+}
+
+function calculate() {
+  const s = Number($("sensitivity").value);
+  const r = Number($("resistance").value);
+  const mv = Number($("voltage").value);
+  const unit = $("sensitivityUnit").value;
+  const target = Number($("target").value);
+
+  $("targetLabel").textContent = target;
+
+  const valid =
+    $("sensitivity").value.trim() !== "" &&
+    Number.isFinite(s) &&
+    Number.isFinite(r) &&
+    r > 0 &&
+    (unit === "mw" || unit === "v");
+
+  if (!valid) {
+    $("level").textContent = "—";
+    $("required").textContent = "—";
+    $("status").textContent =
+      "感度・感度単位・インピーダンスを確認してください。";
+    return;
+  }
+
+  let required;
+
+  if (unit === "mw") {
+    required = Math.sqrt(
+      1000 * r * Math.pow(10, (target - s) / 10)
+    );
+  } else {
+    required =
+      1000 * Math.pow(10, (target - s) / 20);
+  }
+
+  $("required").textContent =
+    Number.isFinite(required)
+      ? required.toFixed(2) + " mVrms"
+      : "—";
+
+  if (
+    $("voltage").value === "" ||
+    !Number.isFinite(mv) ||
+    mv <= 0
+  ) {
+    $("level").textContent = "—";
+    $("status").textContent =
+      "実測した出力電圧を入力してください。";
+    return;
+  }
+
+  let spl;
+
+  if (unit === "mw") {
+    const power = mv * mv / (1000 * r);
+    spl = s + 10 * Math.log10(power);
+  } else {
+    spl = s + 20 * Math.log10(mv / 1000);
+  }
+
+  $("level").textContent =
+    Number.isFinite(spl) ? spl.toFixed(1) : "—";
+
+  $("status").textContent =
+    "入力された感度と出力電圧に基づく理論値です。";
+
+  if ($("iem").value === "sr6") {
+    $("status").textContent +=
+      " SR6の感度仕様は要確認です。";
+  }
+}
+
+$("iem").addEventListener("change", updateIEM);
+$("dac").addEventListener("change", updateDAC);
+$("usbCable").addEventListener("change", updateCable);
+
+[
+  "gain",
+  "connection",
+  "source",
+  "sourceVolume",
+  "dacVolume"
+].forEach(id => {
+  $(id).addEventListener("input", () => {
+    clearVoltage();
+    calculate();
+  });
+});
+
+[
+  "sensitivity",
+  "resistance",
+  "sensitivityUnit",
+  "voltage",
+  "target"
+].forEach(id => {
+  $(id).addEventListener("input", calculate);
+});
+
+updateIEM();
+updateDAC();
+updateCable();
+</script>
+</body>
+</html>
