@@ -507,5 +507,218 @@ updateIEM();
 updateDAC();
 updateCable();
 </script>
+
+<section id="volumeCurveV3">
+  <h2>V3 · システム音量分析</h2>
+
+  <p>
+    ONIX Alpha XI1<br>
+    System Volume / Low Gain / UAC 2.0<br>
+    Windows API取得データ
+  </p>
+
+  <label for="v3Volume">
+    システム音量（参考入力）
+  </label>
+  <div class="result" id="v3VolumeLabel">1%</div>
+  <input id="v3Volume" type="range"
+    min="0" max="100" value="1" step="1">
+
+  <label>最大設定からの減衰量</label>
+  <div id="v3Attenuation" class="result">—</div>
+  <p id="v3DataType"></p>
+
+  <label for="v3MaxVoltage">
+    最大出力電圧の仮定値（Vrms）
+  </label>
+  <input id="v3MaxVoltage" type="number"
+    min="0" step="any"
+    placeholder="参考値：3.5mm=1.2 / 4.4mm=2.0">
+
+  <label for="v3Signal">
+    基準正弦波からの信号レベル差（dB）
+  </label>
+  <input id="v3Signal" type="number"
+    max="0" value="0" step="0.1">
+
+  <label>理論出力電圧</label>
+  <div id="v3Voltage" class="result">—</div>
+
+  <label>理論音圧</label>
+  <div id="v3SPL" class="result">—</div>
+
+  <p id="v3Status" class="warning"></p>
+
+  <p class="warning">
+    Windowsの取得データです。
+    iPhoneの音量特性との一致は未確認です。
+    実測音圧や音楽の平均音圧ではありません。
+    聴力の安全性を保証しません。
+    実際のDAC音量は変更しません。
+  </p>
+</section>
+
+<script>
+(() => {
+  "use strict";
+
+  const el = id => document.getElementById(id);
+
+  const curve = [
+    [1, -55.96],
+    [2, -50.94],
+    [5, -41.65],
+    [10, -33.03],
+    [15, -27.57],
+    [20, -23.56],
+    [30, -17.77],
+    [40, -13.58],
+    [50, -10.30],
+    [75, -4.30],
+    [100, 0.00]
+  ];
+
+  function getAttenuation(volume) {
+    if (volume < 1 || volume > 100) return null;
+
+    const exact = curve.find(
+      point => point[0] === volume
+    );
+
+    if (exact) {
+      return {
+        db: exact[1],
+        exact: true
+      };
+    }
+
+    for (let i = 0; i < curve.length - 1; i++) {
+      const [x1, y1] = curve[i];
+      const [x2, y2] = curve[i + 1];
+
+      if (volume > x1 && volume < x2) {
+        return {
+          db: y1 + (y2 - y1) *
+            (volume - x1) / (x2 - x1),
+          exact: false
+        };
+      }
+    }
+
+    return null;
+  }
+
+  function updateV3() {
+    const volume = Number(el("v3Volume").value);
+    const attenuation = getAttenuation(volume);
+
+    el("v3VolumeLabel").textContent = volume + "%";
+    el("v3Voltage").textContent = "—";
+    el("v3SPL").textContent = "—";
+
+    if (!attenuation) {
+      el("v3Attenuation").textContent = "—";
+      el("v3DataType").textContent =
+        "0%の減衰量は未取得です。";
+      el("v3Status").textContent =
+        "計算対象外です。";
+      return;
+    }
+
+    el("v3Attenuation").textContent =
+      attenuation.db.toFixed(2) + " dB";
+
+    el("v3DataType").textContent =
+      attenuation.exact
+        ? "Windows API取得値"
+        : "取得点間の線形補間値";
+
+    if (el("dac").value !== "onix" ||
+        el("gain").value !== "low" ||
+        el("source").value !== "Windows") {
+
+      el("v3Status").textContent =
+        "この音量曲線はONIX / Windows / Low Gain " +
+        "専用です。現在の環境には適用できません。";
+
+      return;
+    }
+
+    const maxV = Number(el("v3MaxVoltage").value);
+    const signal = Number(el("v3Signal").value);
+    const s = Number(el("sensitivity").value);
+    const r = Number(el("resistance").value);
+    const unit = el("sensitivityUnit").value;
+
+    if (!Number.isFinite(maxV) || maxV <= 0 ||
+        el("v3Signal").value.trim() === "" ||
+        !Number.isFinite(signal) || signal > 0) {
+
+      el("v3Status").textContent =
+        "最大出力電圧と信号レベルを入力してください。";
+
+      return;
+    }
+
+    const voltage = maxV * Math.pow(
+      10, (attenuation.db + signal) / 20
+    );
+
+    el("v3Voltage").textContent =
+      (voltage * 1000).toFixed(2) + " mVrms";
+
+    if (el("sensitivity").value.trim() === "" ||
+        !Number.isFinite(s) ||
+        !Number.isFinite(r) || r <= 0 ||
+        (unit !== "mw" && unit !== "v")) {
+
+      el("v3Status").textContent =
+        "イヤホンの感度・単位・抵抗値を確認してください。";
+
+      return;
+    }
+
+    const spl = unit === "mw"
+      ? s + 10 * Math.log10(
+          1000 * voltage * voltage / r
+        )
+      : s + 20 * Math.log10(voltage);
+
+    el("v3SPL").textContent =
+      Number.isFinite(spl)
+        ? spl.toFixed(1) + " dB SPL"
+        : "—";
+
+    el("v3Status").textContent =
+      "System Volume・UAC2.0を前提とした理論値です。" +
+      "実際の音楽の平均音圧ではありません。" +
+      (el("iem").value === "sr6"
+        ? " SR6の感度仕様は未確定です。"
+        : "");
+  }
+
+  [
+    "v3Volume", "v3MaxVoltage", "v3Signal",
+    "sensitivity", "sensitivityUnit",
+    "resistance", "iem"
+  ].forEach(id => {
+    el(id).addEventListener("input", updateV3);
+    el(id).addEventListener("change", updateV3);
+  });
+
+  [
+    "dac", "gain", "source",
+    "connection", "usbCable"
+  ].forEach(id => {
+    el(id).addEventListener("change", () => {
+      el("v3MaxVoltage").value = "";
+      updateV3();
+    });
+  });
+
+  updateV3();
+})();
+</script>
+
 </body>
 </html>
